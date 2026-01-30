@@ -358,6 +358,15 @@
                     </div>
 
                     <div class="form-group">
+                        <label class="form-label" for="noteDate">📅 Note Date & Time (Optional)</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="date" class="form-input" id="noteDate" placeholder="Select date...">
+                            <input type="time" class="form-input" id="noteTime" placeholder="Select time...">
+                            <button type="button" class="btn" id="clearDateBtn" style="background: #6c757d; color: white; flex-shrink: 0;">Clear</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
                         <label class="form-label" for="noteContent">Content</label>
                         <textarea class="form-textarea" id="noteContent" placeholder="Start writing your note..."></textarea>
                     </div>
@@ -390,6 +399,7 @@
                 document.getElementById('saveBtn').addEventListener('click', () => this.saveNote());
                 document.getElementById('deleteBtn').addEventListener('click', () => this.deleteNote());
                 document.getElementById('searchBox').addEventListener('input', (e) => this.searchNotes(e.target.value));
+                document.getElementById('clearDateBtn').addEventListener('click', () => this.clearDateTime());
                 
                 // Auto-save on content change (debounced)
                 let saveTimeout;
@@ -404,6 +414,8 @@
                 
                 document.getElementById('noteTitle').addEventListener('input', autoSave);
                 document.getElementById('noteContent').addEventListener('input', autoSave);
+                document.getElementById('noteDate').addEventListener('change', autoSave);
+                document.getElementById('noteTime').addEventListener('change', autoSave);
             }
 
             async loadNotes() {
@@ -453,6 +465,18 @@
                 document.getElementById('noteTitle').value = note.title || '';
                 document.getElementById('noteContent').value = note.content || '';
                 document.getElementById('editorTitle').textContent = note.title || 'Untitled Note';
+                
+                // Set date and time if available
+                if (note.note_date) {
+                    const date = new Date(note.note_date);
+                    const dateStr = date.toISOString().split('T')[0];
+                    const timeStr = date.toTimeString().slice(0, 5);
+                    document.getElementById('noteDate').value = dateStr;
+                    document.getElementById('noteTime').value = timeStr;
+                } else {
+                    document.getElementById('noteDate').value = '';
+                    document.getElementById('noteTime').value = '';
+                }
             }
 
             createNewNote() {
@@ -460,6 +484,7 @@
                     id: null,
                     title: '',
                     content: '',
+                    note_date: null,
                     created_at: new Date().toISOString(),
                     updated_at: new Date().toISOString()
                 };
@@ -467,6 +492,8 @@
                 this.showEditor();
                 document.getElementById('noteTitle').value = '';
                 document.getElementById('noteContent').value = '';
+                document.getElementById('noteDate').value = '';
+                document.getElementById('noteTime').value = '';
                 document.getElementById('editorTitle').textContent = 'New Note';
                 document.getElementById('noteTitle').focus();
                 
@@ -508,6 +535,18 @@
                         title: title || 'Untitled',
                         content: content
                     };
+
+                    // Get date and time if provided
+                    const noteDate = document.getElementById('noteDate').value;
+                    const noteTime = document.getElementById('noteTime').value;
+                    
+                    if (noteDate) {
+                        const timeStr = noteTime || '00:00';
+                        const dateTimeStr = `${noteDate}T${timeStr}:00`;
+                        noteData.note_date = dateTimeStr;
+                    } else {
+                        noteData.note_date = null;
+                    }
 
                     let response;
                     if (this.currentNote.id) {
@@ -569,6 +608,14 @@
                     this.showMessage('Note deleted successfully!', 'success');
                 } catch (error) {
                     this.showMessage(`Error deleting note: ${error.message}`, 'error');
+                }
+            }
+
+            clearDateTime() {
+                document.getElementById('noteDate').value = '';
+                document.getElementById('noteTime').value = '';
+                if (this.currentNote && this.currentNote.id) {
+                    this.saveNote(true);
                 }
             }
 
